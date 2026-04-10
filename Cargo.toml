@@ -1,0 +1,11 @@
+[package]
+name = "tarot_mcp"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+rmcp = { version = "0.1", features = ["server", "macros", "transport-sse-server"] }
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+rand = "0.8"
+anyhow = "1"
