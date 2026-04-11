@@ -21,8 +21,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=builder /app/target/release/tarot_mcp /usr/local/bin/tarot_mcp
+COPY --from=builder /app/target/release/tarot_mcp /app/tarot_mcp
+RUN ln -s /app/tarot_mcp /usr/local/bin/tarot_mcp
 
 EXPOSE 3000
 
-CMD ["tarot_mcp"]
+CMD ["/app/tarot_mcp"]
