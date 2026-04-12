@@ -24,7 +24,8 @@ async fn main() -> anyhow::Result<()> {
     let ct = CancellationToken::new();
 
     let config = StreamableHttpServerConfig::default()
-        .with_cancellation_token(ct.child_token());
+        .with_cancellation_token(ct.child_token())
+        .disable_allowed_hosts();
 
     let service: StreamableHttpService<TarotService, LocalSessionManager> =
         StreamableHttpService::new(
