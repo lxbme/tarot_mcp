@@ -92,7 +92,7 @@ pub static DECK: [&str; 78] = [
 pub fn draw(count: usize) -> Vec<String> {
     let mut rng = rand::thread_rng();
     let mut deck: Vec<&str> = DECK.iter().copied().collect();
-    deck.partial_shuffle(&mut rng, count);
+    deck.shuffle(&mut rng);
     deck[..count]
         .iter()
         .map(|&name| {
