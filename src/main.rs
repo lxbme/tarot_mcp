@@ -1,8 +1,13 @@
 mod service;
 mod tarot;
 
-use rmcp::{ServiceExt, transport::sse_server::SseServer, transport::stdio};
+use rmcp::transport::streamable_http_server::{
+    StreamableHttpServerConfig, StreamableHttpService,
+    session::local::LocalSessionManager,
+};
+use rmcp::{ServiceExt, transport::io::stdio};
 use service::TarotService;
+use tokio_util::sync::CancellationToken;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -14,13 +19,34 @@ async fn main() -> anyhow::Result<()> {
     }
 
     let addr = "0.0.0.0:3000";
-    println!("Tarot MCP server listening on http://{addr}/sse");
+    println!("Tarot MCP server listening on http://{addr}/mcp");
 
-    let ct = SseServer::serve(addr.parse()?)
-        .await?
-        .with_service(|| TarotService);
+    let ct = CancellationToken::new();
+
+    let config = StreamableHttpServerConfig::default()
+        .with_cancellation_token(ct.child_token());
+
+    let service: StreamableHttpService<TarotService, LocalSessionManager> =
+        StreamableHttpService::new(
+            || Ok(TarotService),
+            Default::default(),
+            config,
+        );
+
+    let router = axum::Router::new().nest_service("/mcp", service);
+    let tcp_listener = tokio::net::TcpListener::bind(addr).await?;
+
+    tokio::spawn({
+        let ct = ct.clone();
+        async move {
+            let _ = axum::serve(tcp_listener, router)
+                .with_graceful_shutdown(async move { ct.cancelled_owned().await })
+                .await;
+        }
+    });
 
     tokio::signal::ctrl_c().await?;
     ct.cancel();
+
     Ok(())
 }
